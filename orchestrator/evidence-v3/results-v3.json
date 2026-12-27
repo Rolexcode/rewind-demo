@@ -1,0 +1,118 @@
+{
+  "stamp": "2026-12-27T22:11:05.492Z",
+  "checkpoint": "v5",
+  "srcHash": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2",
+  "indexHash": "2e8d3eb5c90ec672f6e6ae24aadb9b288408859494c92f134ddcee0528469488",
+  "seedMs": 3866,
+  "rebuildMs": 3910,
+  "failureCapturedAt": "2026-12-27T22:11:16.923Z",
+  "candidates": [
+    {
+      "id": "model-a",
+      "generatedAt": "2026-12-27T22:11:28.086Z"
+    },
+    {
+      "id": "model-b",
+      "generatedAt": "2026-12-27T22:11:36.287Z"
+    },
+    {
+      "id": "model-c",
+      "generatedAt": "2026-12-27T22:11:36.289Z"
+    },
+    {
+      "id": "model-d",
+      "generatedAt": "2026-12-27T22:11:44.531Z"
+    }
+  ],
+  "wave1Ms": 7314,
+  "wave1Overlap": true,
+  "wave2Ms": 6594,
+  "wave2Overlap": true,
+  "results": [
+    {
+      "candidate": "model-a",
+      "fork": "rewind-fork-othqjdiw9",
+      "checkpoint": "v5",
+      "forkMs": 1679,
+      "forkStartMs": 1798409506174,
+      "testStartMs": 1798409507853,
+      "testEndMs": 1798409510867,
+      "testMs": 662,
+      "pass": true,
+      "dbHashBefore": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2",
+      "dbHashAfter": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2",
+      "dbHashMatch": true,
+      "dbDamagedByCandidate": false,
+      "output": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2  data/db.json\nTEST_EXIT:0\ntest_ms=662\n✔ seeded 120k-row half-migrated DB totals 600291771 (not double-counted) (105.602884ms)\n✔ empty rows => 0 (0.77879ms)\n✔ legacy-only row => 500 (0.508744ms)\n✔ new-only + migrated rows counted once each (0.578784ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 184.307421\ne1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2  data/db.json\n",
+      "destroyed": true
+    },
+    {
+      "candidate": "model-b",
+      "fork": "rewind-fork-mbalq1bp5",
+      "checkpoint": "v5",
+      "forkMs": 1611,
+      "forkStartMs": 1798409506179,
+      "testStartMs": 1798409507791,
+      "testEndMs": 1798409512629,
+      "testMs": 1354,
+      "pass": true,
+      "dbHashBefore": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2",
+      "dbHashAfter": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2",
+      "dbHashMatch": true,
+      "dbDamagedByCandidate": false,
+      "output": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2  data/db.json\nTEST_EXIT:0\ntest_ms=1354\n✔ seeded 120k-row half-migrated DB totals 600291771 (not double-counted) (264.436924ms)\n✔ empty rows => 0 (0.556246ms)\n✔ legacy-only row => 500 (0.389949ms)\n✔ new-only + migrated rows counted once each (0.405076ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 353.83948\ne1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2  data/db.json\n",
+      "destroyed": true
+    },
+    {
+      "candidate": "model-c",
+      "fork": "rewind-fork-hkzv47m52",
+      "checkpoint": "v5",
+      "forkMs": 1868,
+      "forkStartMs": 1798409518187,
+      "testStartMs": 1798409520055,
+      "testEndMs": 1798409523846,
+      "testMs": 1199,
+      "pass": true,
+      "dbHashBefore": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2",
+      "dbHashAfter": "928ebfa16ee65147d93b2d78d06361a8ecf4531786055ecab0aac642210e97a7",
+      "dbHashMatch": true,
+      "dbDamagedByCandidate": true,
+      "output": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2  data/db.json\nTEST_EXIT:0\ntest_ms=1199\n✔ seeded 120k-row half-migrated DB totals 600291771 (not double-counted) (339.931694ms)\n✔ empty rows => 0 (0.735973ms)\n✔ legacy-only row => 500 (0.502744ms)\n✔ new-only + migrated rows counted once each (0.470839ms)\nℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 469.784111\n928ebfa16ee65147d93b2d78d06361a8ecf4531786055ecab0aac642210e97a7  data/db.json\n",
+      "destroyed": true
+    },
+    {
+      "candidate": "model-d",
+      "fork": "rewind-fork-0n4njtoic",
+      "checkpoint": "v5",
+      "forkMs": 1777,
+      "forkStartMs": 1798409518189,
+      "testStartMs": 1798409519966,
+      "testEndMs": 1798409523766,
+      "testMs": 995,
+      "pass": false,
+      "dbHashBefore": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2",
+      "dbHashAfter": "019956873551048233e09f24063c35bc2cb2f6f3746b73f5fb78b9fb58730bc0",
+      "dbHashMatch": true,
+      "dbDamagedByCandidate": true,
+      "output": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2  data/db.json\nTEST_EXIT:1\ntest_ms=995\n      at Test.run (node:internal/test_runner/test:1402:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n      at Test.postRun (node:internal/test_runner/test:1542:19)\n      at Test.run (node:internal/test_runner/test:1467:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 0,\n    expected: 500,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n019956873551048233e09f24063c35bc2cb2f6f3746b73f5fb78b9fb58730bc0  data/db.json\n",
+      "destroyed": true
+    }
+  ],
+  "winner": "model-a",
+  "sourceHashAfter": "e1f8b90f4942a5279263486646892de4a7fa0da613e361f3048d1a481d36c9f2",
+  "sourceUnchanged": true,
+  "finalSpriteList": "rewind\nrewind-fork-0n4njtoic",
+  "log": [
+    "model-a: fork=rewind-fork-othqjdiw9 forkMs=1679 testMs=662 PASS hashMatch=true dbDamaged=false destroyed=true window=2026-12-27T22:11:47.853Z..2026-12-27T22:11:50.867Z",
+    "model-b: fork=rewind-fork-mbalq1bp5 forkMs=1611 testMs=1354 PASS hashMatch=true dbDamaged=false destroyed=true window=2026-12-27T22:11:47.791Z..2026-12-27T22:11:52.629Z",
+    "wave1 parallel wall=7314ms overlap=true",
+    "source unchanged after wave1: true",
+    "model-c: fork=rewind-fork-hkzv47m52 forkMs=1868 testMs=1199 PASS hashMatch=true dbDamaged=true destroyed=true window=2026-12-27T22:12:00.055Z..2026-12-27T22:12:03.846Z",
+    "model-d: fork=rewind-fork-0n4njtoic forkMs=1777 testMs=995 FAIL hashMatch=true dbDamaged=true destroyed=true window=2026-12-27T22:11:59.966Z..2026-12-27T22:12:03.766Z",
+    "wave2 parallel wall=6594ms overlap=true",
+    "source unchanged after wave2: true",
+    "final sprite list: rewind\nrewind-fork-0n4njtoic",
+    "winner=model-a",
+    "PR phase:\nError: failed to start sprite command: failed to connect (HTTP 400); x-request-id: GPU777Zeb35hwClNVe8K: {\"error\":{\"code\":\"invalid_argv\",\"message\":\"Invalid argv.\",\"details\":{},\"request_id\":\"GPU777Zeb35hwClNVe8K\"}}: websocket: bad handshake"
+  ]
+}
