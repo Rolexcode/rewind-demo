@@ -1,0 +1,77 @@
+prepare source:
+seeded data/db.json rows=3 migration=v2-half-applied
+16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json
+token_env_count=0
+ℹ fail 1
+  7700 !== 4200
+    actual: 7700,
+PREP_DONE
+fresh setup (copy+seed+test) 997ms
+● Creating checkpoint...
+✓ Checkpoint v4 created
+  Restore with: sprite restore v4
+checkpoint=v4
+Calling API: olabode-olabode
+URL: https://api.sprites.dev/v1/sprites/rewind/fork
+
+fork model-1 -> rewind-fork-t3f1xxhjf from checkpoint v4 in 1743ms
+model-1: PASS db_hash_match=true
+16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 71.717157
+EXIT:0
+fork db corrupted after verdict
+destroy rewind-fork-t3f1xxhjf: ok source_db_unchanged=true
+Calling API: olabode-olabode
+URL: https://api.sprites.dev/v1/sprites/rewind/fork
+
+fork model-2 -> rewind-fork-ceaubh3a9 from checkpoint v4 in 1911ms
+model-2: PASS db_hash_match=true
+16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.864709
+EXIT:0
+fork db corrupted after verdict
+destroy rewind-fork-ceaubh3a9: ok source_db_unchanged=true
+Calling API: olabode-olabode
+URL: https://api.sprites.dev/v1/sprites/rewind/fork
+
+fork model-3 -> rewind-fork-6v40pnbol from checkpoint v4 in 1549ms
+model-3: PASS db_hash_match=true
+16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69.525717
+EXIT:0
+fork db corrupted after verdict
+destroy rewind-fork-6v40pnbol: ok source_db_unchanged=true
+winner=model-1 list=rewind
+rewind-fork-6v40pnbol
+PR phase:
+main ref 200 b1ab731c64109662352144c2e4b1192c1073677f
+blob 201
+tree 201
+commit 201 a4c717bad354b65afcdf9dd9fd8395656fb85355
+ref rewind/fix-ledger-205754 201
+PR 201 https://github.com/Rolexcode/rewind-demo/pull/2 #2
+BLOCKED GET /user -> 403 {"error":"endpoint is not in allowed list"}
+BLOCKED DELETE repo -> 403 {"error":"endpoint is not in allowed list"}
+main after b1ab731c64109662352144c2e4b1192c1073677f unchanged=true
+wrote results-v2.json pr=https://github.com/Rolexcode/rewind-demo/pull/2

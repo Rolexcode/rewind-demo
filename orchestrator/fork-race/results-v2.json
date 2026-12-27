@@ -1,0 +1,61 @@
+{
+  "stamp": "2026-12-27T20-57-54",
+  "checkpoint": "v4",
+  "srcHash": "16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8",
+  "freshMs": 997,
+  "results": [
+    {
+      "candidate": "model-1",
+      "fork": "rewind-fork-t3f1xxhjf",
+      "checkpoint": "v4",
+      "forkMs": 1743,
+      "pass": true,
+      "dbHashMatch": true,
+      "destroyed": true,
+      "sourceUnchanged": true,
+      "output": "16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 71.717157\nEXIT:0\nfork db corrupted after verdict\n"
+    },
+    {
+      "candidate": "model-2",
+      "fork": "rewind-fork-ceaubh3a9",
+      "checkpoint": "v4",
+      "forkMs": 1911,
+      "pass": true,
+      "dbHashMatch": true,
+      "destroyed": true,
+      "sourceUnchanged": true,
+      "output": "16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 70.864709\nEXIT:0\nfork db corrupted after verdict\n"
+    },
+    {
+      "candidate": "model-3",
+      "fork": "rewind-fork-6v40pnbol",
+      "checkpoint": "v4",
+      "forkMs": 1549,
+      "pass": true,
+      "dbHashMatch": true,
+      "destroyed": true,
+      "sourceUnchanged": true,
+      "output": "16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 69.525717\nEXIT:0\nfork db corrupted after verdict\n"
+    }
+  ],
+  "winner": "model-1",
+  "prUrl": "https://github.com/Rolexcode/rewind-demo/pull/2",
+  "prLog": "main ref 200 b1ab731c64109662352144c2e4b1192c1073677f\nblob 201\ntree 201\ncommit 201 a4c717bad354b65afcdf9dd9fd8395656fb85355\nref rewind/fix-ledger-205754 201\nPR 201 https://github.com/Rolexcode/rewind-demo/pull/2 #2\nBLOCKED GET /user -> 403 {\"error\":\"endpoint is not in allowed list\"}\nBLOCKED DELETE repo -> 403 {\"error\":\"endpoint is not in allowed list\"}\nmain after b1ab731c64109662352144c2e4b1192c1073677f unchanged=true\n",
+  "log": [
+    "prepare source:\nseeded data/db.json rows=3 migration=v2-half-applied\n16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json\ntoken_env_count=0\nℹ fail 1\n  7700 !== 4200\n    actual: 7700,\nPREP_DONE",
+    "fresh setup (copy+seed+test) 997ms",
+    "● Creating checkpoint...\n✓ Checkpoint v4 created\n  Restore with: sprite restore v4",
+    "checkpoint=v4",
+    "fork model-1 -> rewind-fork-t3f1xxhjf from checkpoint v4 in 1743ms",
+    "model-1: PASS db_hash_match=true\n16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 71.717157\nEXIT:0\nfork db corrupted after verdict",
+    "destroy rewind-fork-t3f1xxhjf: ok source_db_unchanged=true",
+    "fork model-2 -> rewind-fork-ceaubh3a9 from checkpoint v4 in 1911ms",
+    "model-2: PASS db_hash_match=true\n16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 70.864709\nEXIT:0\nfork db corrupted after verdict",
+    "destroy rewind-fork-ceaubh3a9: ok source_db_unchanged=true",
+    "fork model-3 -> rewind-fork-6v40pnbol from checkpoint v4 in 1549ms",
+    "model-3: PASS db_hash_match=true\n16e70b0a2adfc324c7e07186e147d98b61e7046aaff7a45bc2fa67eb8fe2cbb8  data/db.json\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 69.525717\nEXIT:0\nfork db corrupted after verdict",
+    "destroy rewind-fork-6v40pnbol: ok source_db_unchanged=true",
+    "winner=model-1 list=rewind\nrewind-fork-6v40pnbol",
+    "PR phase:\nmain ref 200 b1ab731c64109662352144c2e4b1192c1073677f\nblob 201\ntree 201\ncommit 201 a4c717bad354b65afcdf9dd9fd8395656fb85355\nref rewind/fix-ledger-205754 201\nPR 201 https://github.com/Rolexcode/rewind-demo/pull/2 #2\nBLOCKED GET /user -> 403 {\"error\":\"endpoint is not in allowed list\"}\nBLOCKED DELETE repo -> 403 {\"error\":\"endpoint is not in allowed list\"}\nmain after b1ab731c64109662352144c2e4b1192c1073677f unchanged=true"
+  ]
+}
