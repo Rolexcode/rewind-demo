@@ -1,1 +1,1 @@
-{"name":"rewind-demo-app","private":true,"type":"module","scripts":{"seed":"node seed.mjs","test":"node --test test/ledger.test.mjs"}}
+{"description":"Night-shift demo app: half-migrated 120k-row ledger that double-counts migrated rows on main.","engines":{"node":">=22"},"name":"rewind-demo","private":true,"scripts":{"test":"node seed.mjs && node --test"},"type":"module","version":"1.0.0"}
