@@ -1,0 +1,27 @@
+name: night-shift
+on: [push, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: tests
+        run: npm test
+        continue-on-error: true
+      - name: Wake Night-shift agent on failure
+        if: steps.tests.outcome == 'failure'
+        env:
+          SECRET: ${{ secrets.NIGHTSHIFT_WEBHOOK_SECRET }}
+          URL: ${{ vars.NIGHTSHIFT_WEBHOOK_URL || 'https://rewind-canrz.sprites.app/webhook' }}
+        run: |
+          if [ -z "$SECRET" ]; then echo "::warning::NIGHTSHIFT_WEBHOOK_SECRET not set; skipping wake"; exit 0; fi
+          delivery="gha-${{ github.run_id }}-${{ github.run_attempt }}"
+          ts=$(date +%s)
+          body=$(printf '{"repository":{"full_name":"%s"},"commit":"%s","event":"workflow_run"}' "${{ github.repository }}" "${{ github.sha }}")
+          sig=$(printf '%s.%s.%s' "$delivery" "$ts" "$body" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.*= /sha256=/')
+          curl -fsS -X POST "$URL" -H 'content-type: application/json' -H "x-github-delivery: $delivery" -H "x-nightshift-timestamp: $ts" -H "x-hub-signature-256: $sig" -d "$body"
+      - name: Fail if tests failed
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
