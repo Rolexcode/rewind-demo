@@ -5,44 +5,28 @@
     "provider": "openrouter"
   },
   "_notes": [
-    "Copy to /home/sprite/night-shift/config.json on the Sprite and edit the allowlist.",
+    "Copy to /etc/night-shift/config.json (root-owned 0600) on the Sprite and edit the allowlist.",
     "Each repo: owner, repo, testCommand (argv array, no shell; a leading \"node\" resolves to the agent's Node binary), setupCommand (argv array or null), editablePaths (path prefixes the model may edit), maxFiles.",
-    "Model config lives separately in /home/sprite/night-shift/model.json (see _modelJsonExample below); the provider key stays in the Sprites connector, never on the Sprite.",
-    "Secrets live in /home/sprite/night-shift-secrets/{webhook,approval}.secret, root-owned mode 0600. The agent runs as root; setup/test code runs as unprivileged user sprite and cannot read them.",
+    "Model config lives separately in /etc/night-shift/model.json (see _modelJsonExample below); the provider key stays in the Sprites connector, never on the Sprite.",
+    "Secrets live in /etc/night-shift/secrets/{webhook,approval}.secret, root-owned mode 0600, outside /home/sprite. Agent runs as root from /etc/night-shift/agent.mjs; setup/test code runs as nobody via setpriv in a network namespace (no sudo, no connector-gateway reach) unless a repo sets allowNetwork:true.",
     "Webhook auth is a signed relay, not GitHub-native: the relay signs sha256=HMAC(webhookSecret, `${deliveryId}.${timestamp}.${rawBody}`) into x-hub-signature-256, with x-github-delivery and x-nightshift-timestamp (unix seconds, 5-minute window). Delivery ids are persisted; replays are answered idempotently.",
     "Approve: POST /approve signed the same way with the approval secret in x-approval-signature. Report: GET /report with x-report-token = hex HMAC(approvalSecret, \"report\")."
   ],
   "repos": [
     {
+      "editablePaths": [
+        "src/"
+      ],
+      "maxFiles": 3,
       "owner": "Rolexcode",
       "repo": "rewind-demo",
-      "setupCommand": [
-        "node",
-        "seed.mjs"
-      ],
+      "setupCommand": null,
       "testCommand": [
         "node",
         "--test",
         "test/ledger.test.mjs"
       ],
-      "editablePaths": [
-        "src/"
-      ],
-      "maxFiles": 3
-    },
-    {
-      "owner": "Rolexcode",
-      "repo": "nightshift-demo-2",
-      "setupCommand": null,
-      "testCommand": [
-        "node",
-        "--test",
-        "test/discount.test.mjs"
-      ],
-      "editablePaths": [
-        "src/"
-      ],
-      "maxFiles": 3
+      "allowNetwork": false
     }
   ],
   "timeoutMs": 180000
