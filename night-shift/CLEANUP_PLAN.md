@@ -1,8 +1,21 @@
 # Cleanup plan — rewind-demo PRs #1–#6 and the v4 consolidation
 
-**Status: plan only. Nothing here has been executed.** No GitHub writes,
-no merges, no PR closures, no posts. Every step marked 🔒 needs
-Olaleye's explicit approval naming that step before it happens.
+**Status: SUPERSEDED (2026-12-28).** This plan's main steps have
+already happened and its framing is stale; it is kept only as a
+record of the earlier iterations. Per `EVIDENCE.md` (v4 general +
+v4 merged): the consolidated v4 PR #7 was merged to `rewind-demo`
+`main` (`721f4fd`), `nightshift-demo-2` exists with setup PR #1
+merged to `main` (`09427c0`), and the general agent's approval-gated
+fix PRs are `rewind-demo` #9 and `nightshift-demo-2` #3. The current
+agent is config-allowlist / exact-commit / model-fix-in-allowed-paths
+/ test re-run / approval PR with only the fix — **no candidate race,
+no Sprite fork**; every race/fork mention below is historical
+(v1–v3), not a claim about the current agent. Remaining items from
+this plan (e.g. closing PRs #1–#6, CI relay workflow add) still need
+Olaleye's explicit approval naming that step; nothing below should
+be executed from this file without re-checking current state.
+Current docs: `DESCRIPTION.md`, `README.md`, `DEMO_SCRIPT.md`,
+`EVIDENCE.md`.
 
 ## Where things stand
 
@@ -45,10 +58,13 @@ Locally prepared and ready to land (this task, no GitHub writes made):
    - `night-shift/` (`agent.mjs`, `README.md`, `EVIDENCE.md`,
      `DEMO_SCRIPT.md`, `DESCRIPTION.md`, this plan),
    - README top section rewritten as the night-shift story (agent on
-     Sprite `rewind`, signed webhook, isolated candidate race, live
-     model via connector gateway, approval-gated PR, honest fork
-     limit) — replacing the fork-race-era framing, with the fork-race
-     kept as a short "earlier iteration" note linking the run records.
+     Sprite `rewind`, signed relay webhook, config allowlist,
+     exact-commit pull, model fix in allowed paths, test re-run,
+     approval-gated PR with only the fix) — replacing the
+     fork-race-era framing, with the fork race kept only as
+     "earlier iteration" history in `EVIDENCE.md`. (Superseded
+     wording fixed 2026-12-28; the original step described an
+     isolated candidate race, which is not the current agent.)
    - PR body: what v4 consolidates, links to #1–#6 as superseded
      iterations, evidence summary, and the explicit note that CI on
      this branch is **red by design** (buggy ledger on purpose — that
