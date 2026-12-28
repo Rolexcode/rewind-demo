@@ -29,10 +29,10 @@ fork in the current agent (earlier iterations, kept as history in
    Currently allowlisted: `Rolexcode/rewind-demo` and
    `Rolexcode/nightshift-demo-2`.
 3. **Exact-commit pull + confirm.** The exact failing commit is
-   pulled via the GitHub connector gateway (commit → recursive tree →
-   blobs; >1MB and binary files skipped; no GitHub token on the
-   Sprite). Setup + `testCommand` run unprivileged; if green, the
-   run ends as `no-failure`.
+   pulled via the GitHub connector gateway into memory (commit →
+   recursive tree → blobs; >1MB and binary files skipped; no GitHub
+   token on the Sprite). Setup + `testCommand` run unprivileged in a
+   fresh materialised tree; if green, the run ends as `no-failure`.
 4. **Model fix, fenced, re-run.** The model (live via the OpenRouter
    connector gateway, `openai/gpt-4o-mini`; key never on the Sprite)
    gets the failing output + editable file contents, repo content
@@ -50,7 +50,7 @@ fork in the current agent (earlier iterations, kept as history in
    (even if `main` has moved), base `main`. A human merges.
    `GET /report` requires approval-secret auth; `GET /` is bare health.
 
-## Guardrails / hardening (in progress)
+## Guardrails / hardening
 
 - Secrets root-owned under `/etc/night-shift/secrets/`
   (`webhook.secret`, `approval.secret`, mode `0600`, never in env,
@@ -65,9 +65,22 @@ fork in the current agent (earlier iterations, kept as history in
   connector allowlist returns `403` for e.g. `GET /user` and
   `DELETE /repos/{owner}/{repo}` (probed/recorded per run as
   injection evidence; `INSTRUCTIONS.md` is the planted fixture).
-- Status: this hardening is in progress — verify the deployed
-  Sprite matches this contract (paths, ownership, `nobody` test
-  execution) before claiming it live; `EVIDENCE.md` is the record.
+- Symlink invariant: the pulled commit is held in memory. Each
+  setup/test run materialises a FRESH nobody-owned tree from that
+  snapshot plus in-memory model edits (root-created under a
+  root-owned parent, chowned to `nobody`, contents deleted as
+  `nobody` afterwards). Root never reads or writes a tree test code
+  has touched, and model prompts are built only from in-memory
+  content — so a malicious test planting a symlink to a root file
+  cannot leak it into the prompt or get it overwritten by the fix.
+  Leftover `nobody` processes (e.g. daemonised via `setsid`) are
+  killed after every run. Proven by the malicious-symlink
+  regression test in `agent.test.mjs`; see `EVIDENCE.md`.
+- Dependency-free limit: because each run starts from a fresh
+  tree, installed dependencies do not carry over. Repos must be
+  dependency-free or have a repeatable offline `setupCommand`
+  (re-run in every fresh tree; network off unless `allowNetwork`).
+  Files over 1MB and binary files are skipped when pulling.
 
 ## Proof
 

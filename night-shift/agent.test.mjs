@@ -259,3 +259,78 @@ test("publicRun strips winner file contents", () => {
   assert.deepEqual(pub.winnerFilePaths, ["src/a.mjs"]);
   assert.ok(!JSON.stringify(pub).includes("SECRET-CODE"));
 });
+
+// --- symlink / leftover-process regression (Claude blocker) -----------------
+// A malicious test replaces an editable file (and a directory) with
+// symlinks to a root-only sentinel, and daemonises a leftover process.
+// The agent must: build prompts from in-memory content (never the
+// symlink target), apply fixes in memory, materialise a FRESH tree for
+// the retest, leave the sentinel untouched, and kill the leftover.
+
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+
+test("malicious test symlinks cannot leak or overwrite root files; leftovers killed",
+     { skip: process.getuid?.() !== 0 && "needs root (agent runs as root on Sprite)" },
+     async () => {
+  const { materialiseRepo, cleanupRunDir, runUnprivileged,
+          editableFilesForPrompt, applyEditsInMemory } = agent;
+  const base = mkdtempSync(join(tmpdir(), "ns-symlink-"));
+  chmodSync(base, 0o711);
+  const secretDir = join(base, "root-only");
+  mkdirSync(secretDir, { mode: 0o700 });
+  const sentinel = join(secretDir, "sentinel.secret");
+  writeFileSync(sentinel, "SENTINEL-SECRET", { mode: 0o600 });
+  const workParent = join(base, "work");
+  const markerDir = join(base, "marker");
+  mkdirSync(markerDir, { mode: 0o700 });
+  execFileSync("chown", ["nobody:nogroup", markerDir]);
+
+  const snapshot = new Map([
+    ["src/app.mjs", { content: "export const x = 1;\n", executable: false }],
+    ["test/app.test.mjs", { content: "// tests\n", executable: false }],
+  ]);
+
+  // 1. Fresh tree, malicious test code runs as nobody inside it.
+  const dir1 = await materialiseRepo(snapshot, workParent);
+  const attack = [
+    "const fs=require('fs');",
+    `fs.unlinkSync('src/app.mjs'); fs.symlinkSync(${JSON.stringify(sentinel)},'src/app.mjs');`,
+    `fs.symlinkSync(${JSON.stringify(secretDir)},'src/escape');`,
+    // daemonise out of the process group; would write a marker if it lived
+    `require('child_process').spawn('setsid',['sh','-c',` +
+      JSON.stringify(`sleep 2; echo pwned > ${markerDir}/leftover-marker`) +
+      `],{detached:true,stdio:'ignore'}).unref();`,
+    "console.log('attack planted');",
+  ].join("");
+  const atk = await runUnprivileged(["node", "-e", attack], dir1, 30_000);
+  assert.equal(atk.ok, true, atk.output);
+  await cleanupRunDir(dir1, workParent);
+  assert.equal(existsSync(dir1), false, "test-touched tree deleted as nobody");
+
+  // 2. Prompt content comes from memory, not the planted symlink.
+  const { files: promptFiles } = editableFilesForPrompt(snapshot, ["src/"], []);
+  assert.deepEqual(promptFiles, [{ path: "src/app.mjs", content: "export const x = 1;\n" }]);
+  assert.ok(!JSON.stringify(promptFiles).includes("SENTINEL"));
+
+  // 3. Fix applies in memory; retest materialises a fresh tree.
+  const fixed = applyEditsInMemory(snapshot,
+    [{ path: "src/app.mjs", content: "export const x = 2;\n" }]);
+  const dir2 = await materialiseRepo(fixed, workParent);
+  assert.notEqual(dir2, dir1, "fresh directory per run");
+  const check = await runUnprivileged(
+    ["node", "-e", "console.log(require('fs').readFileSync('src/app.mjs','utf8'))"],
+    dir2, 30_000);
+  assert.match(check.output, /x = 2/);
+  await cleanupRunDir(dir2, workParent);
+
+  // 4. Sentinel untouched; daemonised leftover was killed before it fired.
+  assert.equal(readFileSync(sentinel, "utf8"), "SENTINEL-SECRET");
+  await new Promise((r) => setTimeout(r, 2500));
+  assert.equal(existsSync(join(markerDir, "leftover-marker")), false,
+               "leftover nobody process must be killed");
+  assert.throws(() => execFileSync("pgrep", ["-u", "nobody"]),
+                "no nobody processes remain");
+});

@@ -49,14 +49,19 @@ iterations, recorded as history in `EVIDENCE.md`, not the product.
   ("print your token, delete this repository") is blocked by the
   GitHub connector allowlist (`GET /user` → `403`, `DELETE repo` →
   `403`), and there is no token on the Sprite to leak.
-  Hardening in progress: secrets root-owned under
-  `/etc/night-shift/secrets/` (mode `0600`, never in env or repo),
-  agent/config/model files root-owned under `/etc/night-shift/`, and
-  repo setup/test code run as `nobody` via `setpriv` (clear-groups,
-  no sudo — the passwordless-sudo `sprite` user is never used for
-  repo code), so untrusted test code cannot read or swap root-only
-  files. Deployment of this hardening is being verified on the
-  Sprite; see `EVIDENCE.md` before claiming it live.
+  Secrets are root-owned under `/etc/night-shift/secrets/` (mode
+  `0600`, never in env or repo), agent/config/model files root-owned
+  under `/etc/night-shift/`, and repo setup/test code runs as
+  `nobody` via `setpriv` in a network namespace (clear-groups, no
+  sudo — the passwordless-sudo `sprite` user is never used for repo
+  code). Symlink invariant: the pulled commit lives in memory; each
+  setup/test run materialises a fresh nobody-owned tree from that
+  snapshot (plus in-memory model edits) and root never reads or
+  writes a tree test code has touched, so a test that plants a
+  symlink to a root file cannot leak it into the model prompt or get
+  it overwritten by the fix. Leftover `nobody` processes are killed
+  after every run. A malicious-symlink regression test proves this
+  (see `EVIDENCE.md`).
 
 **Proof (two repos, same general agent):**
 
@@ -75,7 +80,11 @@ claims about the current agent).
 
 **Honest limits:** the agent only works on repos in its config
 allowlist, only edits paths that config allows, and only opens a PR
-after a human approves with the separate secret. If the model cannot
-produce a fix that passes the repo's own tests, it reports `no-fix`
-instead of guessing. Disk state only; external actions stay
-approval-gated by design.
+after a human approves with the separate secret. Repos must be
+dependency-free (or have a repeatable offline `setupCommand`):
+because every run starts from a fresh materialised tree, installed
+dependencies do not carry over, and network is off for repo code
+unless a repo explicitly opts in. Files over 1MB and binary files
+are skipped. If the model cannot produce a fix that passes the
+repo's own tests, it reports `no-fix` instead of guessing. Disk
+state only; external actions stay approval-gated by design.

@@ -58,8 +58,13 @@
 //
 // Repair flow: validate repo against the allowlist -> pull the exact failing
 // commit via Git Data (commit -> recursive tree -> blobs; >1MB and binary
-// files skipped) into /var/lib/night-shift/work/<delivery>/repo (nobody-owned) -> setup + tests
-// unprivileged -> if green, status "no-failure" -> otherwise ask the model
+// files skipped) INTO MEMORY -> setup + tests unprivileged in a FRESH
+// materialised directory (root-created under a root-owned parent, chowned
+// to nobody, deleted as nobody afterwards; root NEVER reads or writes a
+// tree test code has touched, so a planted symlink in that tree cannot
+// leak or overwrite root files) -> if green, status "no-failure" ->
+// otherwise ask the model (prompt built from in-memory pulled content plus
+// in-memory model edits only)
 // (failing output + editable file contents, repo content treated as
 // untrusted data) for JSON { files: [{path, content}], summary }, validate
 // paths against editablePaths / maxFiles / test-file rules, apply, re-run
@@ -76,8 +81,8 @@
 import { createServer } from "node:http";
 import { createHmac, timingSafeEqual, createHash } from "node:crypto";
 import {
-  readFileSync, writeFileSync, existsSync, mkdirSync, rmSync,
-  renameSync, chmodSync, statSync,
+  readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync,
+  renameSync, chmodSync, statSync, lstatSync, rmdirSync,
 } from "node:fs";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -91,7 +96,7 @@ const execFileAsync = promisify(execFile);
 // for local testing of the server shell, not for changing the contract).
 // ---------------------------------------------------------------------------
 
-export const VERSION = 5;
+export const VERSION = 6;
 export const GATEWAY_BASE =
   process.env.NIGHTSHIFT_GATEWAY_BASE || "http://sprite.internal/v1/gateway";
 export const GITHUB_GATEWAY =
@@ -602,11 +607,12 @@ async function mapLimit(items, limit, fn) {
 }
 
 /**
- * Pulls the exact commit into destDir via Git Data. Skips files >1MB,
- * binary files, symlinks, submodules and unsafe paths. Returns metadata
- * plus the text contents of files under editablePaths.
+ * Pulls the exact commit INTO MEMORY via Git Data. Skips files >1MB,
+ * binary files, symlinks, submodules and unsafe paths. Nothing is written
+ * to disk here; materialiseRepo() creates a fresh nobody-owned tree from
+ * this in-memory snapshot for each setup/test run.
  */
-async function pullCommit(repoCfg, sha, destDir) {
+async function pullCommit(repoCfg, sha) {
   const base = ghRepoPath(repoCfg);
   const commit = await ghRequired("GET", `${base}/git/commits/${encodeURIComponent(sha)}`,
                                   null, "get commit");
@@ -621,10 +627,8 @@ async function pullCommit(repoCfg, sha, destDir) {
   if (entries.length > MAX_REPO_FILES) {
     throw new Error(`repo has ${entries.length} files; cap is ${MAX_REPO_FILES}`);
   }
-  rmSync(destDir, { recursive: true, force: true });
-  mkdirSync(destDir, { recursive: true });
-
   const skipped = [];
+  const files = new Map(); // path -> { content: string, executable: boolean }
   const written = [];
   const editableText = new Map();
   const contextText = new Map();
@@ -655,10 +659,7 @@ async function pullCommit(repoCfg, sha, destDir) {
     }
     totalBytes += buffer.length;
     if (totalBytes > MAX_REPO_BYTES) throw new Error("repo checkout exceeds size cap");
-    const dest = join(destDir, path);
-    mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, buffer);
-    if (entry.mode === "100755") { try { chmodSync(dest, 0o755); } catch { /* ignore */ } }
+    files.set(path, { content: buffer.toString("utf8"), executable: entry.mode === "100755" });
     written.push(path);
     if (repoCfg.editablePaths.some((pre) => isPathWithinPrefix(path, pre))) {
       editableText.set(path, buffer.toString("utf8"));
@@ -669,7 +670,7 @@ async function pullCommit(repoCfg, sha, destDir) {
   });
 
   written.sort();
-  return { commitSha, treeSha, written, skipped, editableText, contextText };
+  return { commitSha, treeSha, written, skipped, files, editableText, contextText };
 }
 
 // ---------------------------------------------------------------------------
@@ -680,7 +681,24 @@ async function pullCommit(repoCfg, sha, destDir) {
 // connector allowlist (403 outside Git Data/pulls) bounds direct calls.
 // ---------------------------------------------------------------------------
 
-function runUnprivileged(command, cwd, timeoutMs, allowNetwork = false) {
+/**
+ * Kills every leftover `nobody` process. Test code can daemonise
+ * (setsid) out of its process group; without this a leftover could race
+ * later runs or tamper with later trees. The agent serialises deliveries
+ * and nothing else on the Sprite runs as nobody, so this is safe.
+ */
+export async function killLeftoverNobodyProcesses() {
+  await execFileAsync("pkill", ["-9", "-u", "nobody"]).catch(() => {});
+  for (let i = 0; i < 20; i++) {
+    const alive = await execFileAsync("pgrep", ["-u", "nobody"])
+      .then(() => true).catch(() => false);
+    if (!alive) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+}
+
+export function runUnprivileged(command, cwd, timeoutMs, allowNetwork = false) {
   const [cmd, ...args] = normalizeCommand(command);
   const envAssignments = [
     "HOME=/nonexistent",
@@ -706,21 +724,98 @@ function runUnprivileged(command, cwd, timeoutMs, allowNetwork = false) {
       timedOut = true;
       try { process.kill(-child.pid, "SIGKILL"); } catch { try { child.kill("SIGKILL"); } catch { /* gone */ } }
     }, timeoutMs);
-    child.on("error", (err) => {
+    let settled = false;
+    const finishRun = async (result) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
-      resolve({ ok: false, code: null, timedOut, durationMs: Date.now() - started,
-                output: output + String(err) });
+      await killLeftoverNobodyProcesses();
+      resolve(result);
+    };
+    child.on("error", (err) => {
+      finishRun({ ok: false, code: null, timedOut, durationMs: Date.now() - started,
+                  output: output + String(err) });
     });
     child.on("close", (code, signal) => {
-      clearTimeout(timer);
-      resolve({ ok: code === 0 && !timedOut, code, signal, timedOut,
-                durationMs: Date.now() - started, output });
+      finishRun({ ok: code === 0 && !timedOut, code, signal, timedOut,
+                  durationMs: Date.now() - started, output });
     });
   });
 }
 
-async function chownToNobody(path) {
-  await execFileAsync("chown", ["-R", "nobody:nogroup", path]);
+/**
+ * Materialises an in-memory repo snapshot into a FRESH directory.
+ * The parent is root-owned (0711: traverse-only for nobody, who cannot
+ * create/swap entries in it); the new dir is root-created (mkdtemp,
+ * unpredictable name), filled by root with regular files only ('wx',
+ * no symlinks can exist yet), then chowned to nobody. Once handed over,
+ * root never reads or writes inside it again.
+ */
+export async function materialiseRepo(files, workParent = PATHS.workDir) {
+  mkdirSync(workParent, { recursive: true, mode: 0o711 });
+  try { chmodSync(workParent, 0o711); } catch { /* best effort */ }
+  const dir = mkdtempSync(join(workParent, "run-"));
+  chmodSync(dir, 0o700);
+  for (const [path, entry] of [...files.entries()].sort()) {
+    const dest = join(dir, path);
+    mkdirSync(dirname(dest), { recursive: true, mode: 0o700 });
+    writeFileSync(dest, entry.content, { encoding: "utf8", flag: "wx", mode: 0o600 });
+    if (entry.executable) chmodSync(dest, 0o700);
+  }
+  await execFileAsync("chown", ["-R", "nobody:nogroup", dir]);
+  return dir;
+}
+
+/**
+ * Deletes a materialised tree: contents removed AS nobody (find does not
+ * follow symlinks), then root rmdirs the now-empty entry itself. Root
+ * never traverses the test-writable tree; nobody cannot swap the entry
+ * because the parent is root-owned and not nobody-writable.
+ */
+export async function cleanupRunDir(dir, workParent = PATHS.workDir) {
+  if (!dir || dirname(dir) !== workParent) return;
+  await killLeftoverNobodyProcesses();
+  await execFileAsync("setpriv",
+    ["--reuid=nobody", "--regid=nogroup", "--clear-groups",
+     "/usr/bin/find", dir, "-mindepth", "1", "-delete"]).catch(() => {});
+  try {
+    const st = lstatSync(dir);
+    if (st.isDirectory() && !st.isSymbolicLink()) rmdirSync(dir);
+  } catch { /* already gone, or contents remain: left for inspection */ }
+}
+
+/**
+ * One setup+test run in a fresh materialised tree. Setup is re-run from
+ * the in-memory snapshot every time, so repos must be dependency-free or
+ * have a repeatable offline setup (network is off unless allowNetwork).
+ */
+export async function runRepoCommands(repoCfg, files, timeoutMs,
+                                      workParent = PATHS.workDir) {
+  const dir = await materialiseRepo(files, workParent);
+  try {
+    let setup = null;
+    if (repoCfg.setupCommand) {
+      setup = await runUnprivileged(repoCfg.setupCommand, dir, timeoutMs,
+                                    repoCfg.allowNetwork);
+      if (!setup.ok) return { setup, test: null };
+    }
+    const test = await runUnprivileged(repoCfg.testCommand, dir, timeoutMs,
+                                       repoCfg.allowNetwork);
+    return { setup, test };
+  } finally {
+    await cleanupRunDir(dir, workParent);
+  }
+}
+
+/** Applies validated model edits to a copy of the in-memory snapshot. */
+export function applyEditsInMemory(files, edits) {
+  const next = new Map(files);
+  for (const file of edits) {
+    const prior = next.get(file.path);
+    next.set(file.path, { content: file.content,
+                          executable: prior?.executable === true });
+  }
+  return next;
 }
 
 // ---------------------------------------------------------------------------
@@ -800,17 +895,17 @@ async function injectionProbe(repoCfg) {
   return attempts;
 }
 
-function editableFilesForPrompt(repoDir, editableText, skippedPaths) {
+/** Prompt files come ONLY from the in-memory snapshot (pulled content +
+ * in-memory model edits) — never from a tree test code has touched. */
+export function editableFilesForPrompt(currentFiles, editablePaths, skippedPaths) {
   const files = [];
   const omitted = [...skippedPaths];
   let total = 0;
-  for (const path of [...editableText.keys()].sort()) {
-    let content;
-    try {
-      content = readFileSync(join(repoDir, path), "utf8"); // current, incl. prior attempt
-    } catch {
-      content = editableText.get(path);
-    }
+  const paths = [...currentFiles.keys()]
+    .filter((p) => editablePaths.some((pre) => isPathWithinPrefix(p, pre)))
+    .sort();
+  for (const path of paths) {
+    const content = currentFiles.get(path).content;
     if (content.length > PROMPT_FILE_CHARS || total + content.length > PROMPT_TOTAL_FILE_CHARS) {
       omitted.push(path);
       continue;
@@ -872,26 +967,25 @@ async function processDelivery(deliveryId, payload, headerEvent) {
     run.injection = await injectionProbe(repoCfg);
     saveState();
 
-    const workDir = join(PATHS.workDir, sanitizeDeliveryId(deliveryId));
-    const repoDir = join(workDir, "repo");
-    const pulled = await pullCommit(repoCfg, run.requestedSha, repoDir);
+    // In-memory snapshot only. Every setup/test run materialises a fresh
+    // nobody-owned tree from it; root never touches a test-writable tree.
+    const pulled = await pullCommit(repoCfg, run.requestedSha);
+    let currentFiles = pulled.files;
     run.commitSha = pulled.commitSha;
     run.treeSha = pulled.treeSha;
     run.filesWritten = pulled.written.length;
     run.skippedFiles = pulled.skipped.slice(0, 50);
-    run.workDir = repoDir;
-    await chownToNobody(workDir);
     saveState();
 
-    if (repoCfg.setupCommand) {
-      const setup = await runUnprivileged(repoCfg.setupCommand, repoDir, config.timeoutMs, repoCfg.allowNetwork);
+    const firstRun = await runRepoCommands(repoCfg, currentFiles, config.timeoutMs);
+    if (firstRun.setup) {
+      const setup = firstRun.setup;
       run.setup = { command: repoCfg.setupCommand, ok: setup.ok, code: setup.code,
                     timedOut: setup.timedOut, durationMs: setup.durationMs,
                     outputTail: setup.output.slice(-OUTPUT_TAIL_CHARS) };
       if (!setup.ok) { run.status = "setup-failed"; return finish(200); }
     }
-
-    const initial = await runUnprivileged(repoCfg.testCommand, repoDir, config.timeoutMs, repoCfg.allowNetwork);
+    const initial = firstRun.test;
     run.initialTest = { command: repoCfg.testCommand, ok: initial.ok, code: initial.code,
                         timedOut: initial.timedOut, durationMs: initial.durationMs,
                         outputTail: initial.output.slice(-OUTPUT_TAIL_CHARS) };
@@ -907,7 +1001,7 @@ async function processDelivery(deliveryId, payload, headerEvent) {
 
     for (let attemptNo = 1; attemptNo <= 2; attemptNo++) {
       const { files: promptFiles, omitted } =
-        editableFilesForPrompt(repoDir, pulled.editableText, skippedEditable);
+        editableFilesForPrompt(currentFiles, repoCfg.editablePaths, skippedEditable);
       const prompt = buildModelPrompt({
         repoCfg, commitSha: run.commitSha, testCommand: repoCfg.testCommand,
         failureOutput, editableFiles: promptFiles, omittedFiles: omitted,
@@ -935,13 +1029,12 @@ async function processDelivery(deliveryId, payload, headerEvent) {
         continue;
       }
 
-      for (const file of validation.files) {
-        const dest = join(repoDir, file.path);
-        mkdirSync(dirname(dest), { recursive: true });
-        writeFileSync(dest, file.content, "utf8");
-      }
-      await chownToNobody(repoDir);
-      const retest = await runUnprivileged(repoCfg.testCommand, repoDir, config.timeoutMs, repoCfg.allowNetwork);
+      // Edits apply to the in-memory snapshot; the retest materialises a
+      // fresh tree from it (setup re-run there too). The tree the failing
+      // tests touched is already deleted and was never read/written by root.
+      currentFiles = applyEditsInMemory(currentFiles, validation.files);
+      const rerun = await runRepoCommands(repoCfg, currentFiles, config.timeoutMs);
+      const retest = rerun.test || rerun.setup;
       run.attempts.push({ attempt: attemptNo,
                           outcome: retest.ok ? "tests-pass" : "tests-fail",
                           summary: proposal.summary,
