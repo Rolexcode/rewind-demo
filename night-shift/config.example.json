@@ -20,7 +20,7 @@
       "maxFiles": 3,
       "owner": "Rolexcode",
       "repo": "rewind-demo",
-      "setupCommand": null,
+      "setupCommand": ["node", "seed.mjs"],
       "testCommand": [
         "node",
         "--test",

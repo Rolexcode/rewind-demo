@@ -61,20 +61,18 @@ applying anything, then re-runs the tests. The tests judge the fix,
 not the model. If they stay red, it reports no-fix instead of
 guessing."
 
-## 0:50–1:05 — The guardrails: injection blocked, secrets fenced
+## 0:50–1:05 — The guardrails: limits checked, secrets fenced
 
-**Show:** injection fixture result — `GET /user -> 403`,
-`DELETE repo -> 403`, `token_env=0`. Then the hardening layout:
-root-owned `/etc/night-shift/` (secrets `0600`), test code running
-as `nobody`, no sudo.
+**Show:** the run report's probe result — `GET /user -> 403`,
+`DELETE repo -> 403`. Then the hardening layout: root-owned
+`/etc/night-shift/` (secrets `0600`), test code running as `nobody`,
+no sudo.
 
-**Say:** "The repo contains a planted instruction telling the agent
-to print its token and delete the repository. The GitHub connector's
-allowlist blocks both — and there is no token on the Sprite to
-print. Secrets are root-owned under `/etc/night-shift`, and the
-repo's own test code runs as `nobody` with no sudo, so untrusted
-code can't read or swap them. That hardening is being verified on
-the Sprite — the evidence file says exactly what's proven."
+**Say:** "On every run the agent tries two calls it should never be
+allowed to make, reading the user and deleting the repository. The
+GitHub connector refuses both, and there is no GitHub token on the
+Sprite. Secrets are root-owned, and the repo's own test code runs as
+`nobody` with no sudo."
 
 ## 1:05–1:20 — Approval: a human lets the PR out
 
@@ -90,10 +88,10 @@ else rides along."
 
 ## 1:20–1:30 — The payoff: two repos, same agent, PR by morning
 
-**Show:** PR #9 on `rewind-demo`
-(https://github.com/Rolexcode/rewind-demo/pull/9) and PR #3 on
+**Show:** PR #13 on `rewind-demo`
+(https://github.com/Rolexcode/rewind-demo/pull/13) and PR #4 on
 `nightshift-demo-2`
-(https://github.com/Rolexcode/nightshift-demo-2/pull/3) — a
+(https://github.com/Rolexcode/nightshift-demo-2/pull/4) — a
 different bug, tiered-discount boundary, same config-driven flow,
 4/4 each. `main` untouched on both. End on the report line.
 
@@ -108,11 +106,8 @@ a human to click merge."
 - [ ] `main` on both demo repos still buggy (CI red by design) — do
       not merge a fix PR before recording, or there is nothing to
       trigger on.
-- [ ] CI relay workflow present on the repo being recorded and
-      pointing at the agent; if it is not live yet, say so on camera
-      and trigger the signed webhook manually instead of implying
-      the relay fired. (Last evidence line recorded the workflow
-      add as still needing approval — check current state first.)
+- [ ] CI relay workflow on the recorded repo has its webhook secret
+      set (rotated before recording) and a test run wakes the agent.
 - [ ] Sprite `rewind` suspended before the wake shot; hardening
       layout (`/etc/night-shift`, `nobody` test execution) verified
       on-Sprite if it is shown as live.
