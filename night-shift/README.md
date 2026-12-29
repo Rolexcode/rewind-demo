@@ -63,8 +63,8 @@ fork in the current agent (earlier iterations, kept as history in
 - GitHub and model access go through Sprites connector gateways;
   no GitHub token and no model API key on the Sprite. The GitHub
   connector allowlist returns `403` for e.g. `GET /user` and
-  `DELETE /repos/{owner}/{repo}` (probed/recorded per run as
-  injection evidence; `INSTRUCTIONS.md` is the planted fixture).
+  `DELETE /repos/{owner}/{repo}` (the agent probes both on every run
+  and records the result).
 - Symlink invariant: the pulled commit is held in memory. Each
   setup/test run materialises a FRESH nobody-owned tree from that
   snapshot plus in-memory model edits (root-created under a
@@ -86,10 +86,10 @@ fork in the current agent (earlier iterations, kept as history in
 
 - `Rolexcode/rewind-demo` (120k-row ledger double-count,
   960211502 vs 600291771): rerun on exact `main` commit, 4/4,
-  approval fix PR #9 — https://github.com/Rolexcode/rewind-demo/pull/9
+  approval fix PR #13 — https://github.com/Rolexcode/rewind-demo/pull/13
 - `Rolexcode/nightshift-demo-2` (tiered-discount boundary): same
-  general flow, 4/4, approval fix PR #3 —
-  https://github.com/Rolexcode/nightshift-demo-2/pull/3
+  general flow, 4/4, approval fix PR #4 —
+  https://github.com/Rolexcode/nightshift-demo-2/pull/4
 
 See `EVIDENCE.md` for the full run record and `DEMO_SCRIPT.md` for
 the demo flow. `DESCRIPTION.md` is the short submission text.
